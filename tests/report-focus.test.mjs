@@ -668,3 +668,40 @@ test('personality copy describes the person and work exceptions keep direct stre
   assert.doesNotMatch(d.explanation,/朋友请你|准备.*出游|常联系的朋友/);
  }
 });
+
+test('tailored spending modifiers omit their repeated base explanation but keep other merged pairs',()=>{
+ const {expandedReading}=modules['./report-detail'];
+ const {personalBase}=modules['./report-personal'];
+ const group=raw=>({raw,index:3,endIndex:raw.length+2,...classifyNumberGroup(raw,PAIR_LOOKUP)});
+ const subjects={'16':/到账|收到/,'18':/几笔|生活费/,'37':/还款|垫/,'63':/催|还/};
+ for(const [pair,subject] of Object.entries(subjects)){
+  for(const raw of [pair[0]+'0'+pair[1],pair+'0',pair[0]+'05'+pair[1],pair[0]+'0'+pair[1]+'5',pair[0]+'5'+pair[1],pair+'5']){
+   const g=group(raw),d=expandedReading(g.stars[0],g,'money',30);
+   assert.equal(d.context,undefined,raw+' has no second pair to explain');
+   assert.match(d.explanation,subject,raw+' keeps its own financial subject');
+  }
+ }
+ const merged=group('16061'),d=expandedReading(merged.stars[0],merged,'money',30);
+ assert.equal(merged.base,'161');
+ assert.equal(d.context,personalBase(merged.stars[0],'61','money',30,true).explanation);
+ assert.ok(!d.context.includes(personalBase(merged.stars[0],'16','money',30,true).explanation));
+});
+
+test('spending summary explains its main habit before additional pair meanings',()=>{
+ const phone='18516061616',a=analysePhone(phone),d=reportReading(a,'money',30);
+ assert.equal(d.style,'超前消费');
+ assert.match(d.paragraphs[0],/到账|收到/);
+ assert.match(d.paragraphs.slice(1).join(''),/情绪|奖励自己/);
+ const main=block(render(phone),'wealth').split('<details')[0];
+ assert.match(main,/到账/);
+ assert.doesNotMatch(main,/情绪低落|奖励自己/);
+ for(const phone of copyRegressionPhones){
+  const analysis=analysePhone(phone);if(!analysis.matches.length)continue;
+  for(const extra of reportSupplements(analysis,'money',30)){
+   if(!extra.context||!extra.explanation||!extra.style)continue;
+   const section=block(render(phone),'wealth');
+   const item=section.slice(section.indexOf('<h4>'+extra.lead+'</h4>')).split('</div>')[0];
+   assert.ok(item.indexOf(extra.explanation)<item.indexOf(extra.context),extra.pattern+' supplement order');
+  }
+ }
+});

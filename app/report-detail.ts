@@ -238,7 +238,14 @@ export function expandedReading(star:PortraitStar,group:NumberGroup|undefined,do
   return own;
  }
  const tailored=group&&domain==='money'?pairMoneyModifier(group,age):undefined;
- if(tailored)return {...own,...tailored,watchout:tailored.lead};
+ if(tailored){
+  // The tailored reading already explains its first pair. Keep only the
+  // other actual pair meanings from merged groups, not the same explanation twice.
+  const first=group!.base.slice(0,2);
+  const pairs=[...new Set(Array.from({length:Math.max(0,group!.base.length-1)},(_,i)=>group!.base.slice(i,i+2)))];
+  const context=own.context?pairs.filter(pair=>pair!==first).map(pair=>personalBase(star,pair,domain,age,true)?.explanation).filter(Boolean).join(''):undefined;
+  return {...own,...tailored,context:context||undefined,watchout:tailored.lead};
+ }
  const special=group && (['856','154','145','959'].includes(group.raw)||group.base==='82'||group.base==='99'||(star==='tianyi'&&domain==='money'&&group.fiveCount&&!group.zeroCount));
  if(special) {
   if(domain==='money'&&group.base==='99'&&!group.zeroCount)return {...own,
@@ -246,7 +253,7 @@ export function expandedReading(star:PortraitStar,group:NumberGroup|undefined,do
     explanation:'你习惯自己先算好，想花多少、留多少通常心里有数。但和别人一起买东西时，如果没有讲出上限，对方就可能按更高的预算挑选。',
     example:'一起买用品，你心里有预算却没说。对方选了更贵的，到付款时才发现两个人想的价钱不同。'};
   if(domain==='money'&&group.base==='82'&&!group.zeroCount&&!group.fiveCount)return {...own,
-    style:'会参考推荐，付款仍要算清',lead:'愿意了解别人推荐的选择，也在意实际要花多少。',
+    style:'参考口碑，重视实用',lead:'愿意了解别人推荐的选择，也在意实际要花多少。',
     explanation:'别人的介绍能让你少找一些信息，但是否适合自己，还要看用途、总费用和售后。关系好不代表这次购买一定划算，需要自己作决定。',
     example:'有人推荐一件用品，你愿意了解，比较完用途和总价以后再决定买不买。'};
   if(domain==='money'&&star==='tianyi'&&group.fiveCount&&!group.zeroCount){

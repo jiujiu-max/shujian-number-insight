@@ -3136,8 +3136,13 @@ function reportReading(analysis: Analysis, domain: ReadingDomain, age: number) {
   // former generic scene and consequence around an almost identical example.
   const sourceDetails = freshDetails(insight.text,[lead,example]);
   const specificSource = false;
+  // The spending label and lead describe the modified habit. Explain that
+  // habit first; other actual pair meanings belong in the additional detail.
+  const context = expanded && 'context' in expanded ? expanded.context : undefined;
+  const detailOrder = domain==='money'
+    ? [expanded?.explanation,context] : [context,expanded?.explanation];
   const paragraphs = specificSource ? sourceDetails
-    : expanded?.explanation ? [...(expanded && 'context' in expanded && expanded.context ? [expanded.context] : []),expanded.explanation].map(text=>freshDetails(text,[lead]).join('')).filter(Boolean) : sourceDetails;
+    : expanded?.explanation ? detailOrder.filter((text):text is string=>!!text).map(text=>freshDetails(text,[lead]).join('')).filter(Boolean) : sourceDetails;
   return {
     lead, text: insight.text, paragraphs,
     watchout:expanded?.watchout, strength:expanded?.strength, application:expanded?.application, style:expanded?.style,
@@ -3205,7 +3210,7 @@ function reportSupplement(analysis: Analysis, domain: ReadingDomain, age: number
 
 function ReadingSupplement({items}: {items:ReturnType<typeof reportSupplements>}) {
   if(!items.length) return null;
-  return <details className="reading-details"><summary>还有哪些不同的表现</summary>{items.map(item=><div className="reading-supplement" key={`${item.index}-${item.endIndex}-${item.facetPattern??item.pattern}`}><h4>{item.lead}</h4>{item.application && <p><b>适合发挥的地方：</b>{item.application}</p>}{item.style && <p><b>用钱倾向：</b>{item.style}</p>}{item.context && <p>{item.context}</p>}{item.explanation && <p>{item.explanation}</p>}</div>)}</details>;
+  return <details className="reading-details"><summary>还有哪些不同的表现</summary>{items.map(item=><div className="reading-supplement" key={`${item.index}-${item.endIndex}-${item.facetPattern??item.pattern}`}><h4>{item.lead}</h4>{item.application && <p><b>适合发挥的地方：</b>{item.application}</p>}{item.style && <p><b>用钱倾向：</b>{item.style}</p>}{!item.style && item.context && <p>{item.context}</p>}{item.explanation && <p>{item.explanation}</p>}{item.style && item.context && <p>{item.context}</p>}</div>)}</details>;
 }
 
 function ResultSectionV3({ analysis, age, gender }: {
